@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dmarc-rollout-evidence-studio": {
+      "type": "streamable-http",
+      "url": "https://dmarc-rollout-evidence-studio-gptenv-x402-catalog.defcronyke.workers.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}

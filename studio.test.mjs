@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
+import {parseReport,parseBatch,summarize,simulate,comparePeriods,timeline,decodeReport,evidenceReport} from './core.mjs';
+import worker from './worker.mjs';
+function xml({id='r1',begin=100,end=200,source='192.0.2.1',count=10,dkim='fail',spf='fail',policy='none'}={}){
+ return `<feedback><report_metadata><org_name>Receiver</org_name><report_id>${id}</report_id><date_range><begin>${begin}</begin><end>${end}</end></date_range></report_metadata><policy_published><domain>example.com</domain><p>${policy}</p></policy_published><record><row><source_ip>${source}</source_ip><count>${count}</count><policy_evaluated><disposition>none</disposition><dkim>${dkim}</dkim><spf>${spf}</spf></policy_evaluated></row><identifiers><header_from>example.com</header_from></identifiers></record></feedback>`;
+}
+test('parse and use evaluated alignment rather than raw authentication',()=>{const r=parseReport(xml({dkim:'pass'}));assert.equal(r.records[0].aligned,true);assert.equal(r.domain,'example.com')});
+test('deduplicate and flag overlapping periods',()=>{const b=parseBatch([xml(),xml(),xml({id:'r2',begin:150,end:250})]);assert.equal(b.reports.length,2);assert.equal(b.duplicates.length,1);assert.equal(b.warnings.length,1)});
+test('simulate separates known and unknown senders',()=>{const b=parseBatch([xml(),xml({id:'r2',source:'192.0.2.2',begin:200,end:300,count:5})]);const s=simulate(b.reports,'reject',{legitimate:['192.0.2.1']});assert.equal(s.knownLegitimateAtRisk,10);assert.equal(s.unknownAtRisk,5);assert.equal(simulate(b.reports,'none').policyAffected,0)});
+test('compare periods and identify coverage gaps',()=>{const a=parseReport(xml()),b=parseReport(xml({id:'r2',begin:300,end:400,dkim:'pass'}));assert.equal(comparePeriods([a],[b]).changed.length,1);assert.deepEqual(timeline([xml(),xml({id:'r2',begin:300,end:400})]).groups[0].gaps,[{begin:200,end:300}])});
+test('reject DTD, invalid addresses and invalid counts',()=>{assert.throws(()=>parseReport('<!DOCTYPE feedback>'+xml()));assert.throws(()=>parseReport(xml({source:'999.0.0.1'})));assert.throws(()=>parseReport(xml({count:-1})));assert.equal(parseReport(xml({source:'2001:db8::1'})).records[0].source,'2001:db8::1')});
+test('decode gzip attachment and reject bad input',async()=>{const r=await decodeReport(gzipSync(xml()).toString('base64'));assert.equal(parseReport(r.xml).id,'r1');await assert.rejects(()=>decodeReport('not base64'))});
+test('report and MCP and quote',async()=>{assert.equal(evidenceReport({reports:[xml()]}).summary.total,10);const req=(p,x)=>new Request('https://example.test'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(x)});const list=await worker.fetch(req('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'}));assert.equal((await list.json()).result.tools.length,10);const r=await worker.fetch(req('/v1/rollout-report',{reports:[xml()]}));assert.equal(r.status,402);assert.equal((await r.json()).accepts[0].amount,'3000000')});

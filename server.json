@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gptenv/dmarc-rollout-evidence-studio",
+  "title": "DMARC Rollout Evidence Studio",
+  "description": "Analyze aggregate DMARC reports and model policy rollout risk.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/gptenv/dmarc-rollout-evidence-studio",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://dmarc-rollout-evidence-studio-gptenv-x402-catalog.defcronyke.workers.dev/mcp"
+    }
+  ]
+}

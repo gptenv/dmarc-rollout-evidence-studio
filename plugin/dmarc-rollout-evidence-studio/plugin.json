@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dmarc-rollout-evidence-studio",
+  "version": "1.0.0",
+  "description": "Review DMARC aggregate reports and policy rollout risk.",
+  "author": {
+    "name": "gptenv"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/gptenv/dmarc-rollout-evidence-studio",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DMARC Rollout Evidence Studio",
+        "shortDescription": "Review DMARC rollout evidence",
+        "longDescription": "Parse aggregate reports, compare periods, identify known sender risks and simulate policy changes.",
+        "developerName": "gptenv",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "Review these DMARC aggregate reports before a policy change.",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}
